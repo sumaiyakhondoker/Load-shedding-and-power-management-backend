@@ -1,3 +1,4 @@
+
 import app from "./app";
 import { prisma } from "./app/lib/prisma";
 import { seedAdmin, seedDemoUsers } from "./app/utils/seed";

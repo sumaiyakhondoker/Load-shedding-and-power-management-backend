@@ -40,6 +40,7 @@ const getById = catchAsync(async (req, res) => {
 	if (!req.user) throw new AppError(401, "Authentication required");
 	const id = paymentIdSchema.parse(req.params.id);
 	const payment = await PaymentService.getById(id, req.user);
+	res.set("Cache-Control", "no-store");
 	sendResponse({
 		res,
 		statusCode: 200,
