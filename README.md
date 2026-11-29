@@ -1,39 +1,118 @@
-# GRIDLINE backend
+# GRIDLINE – Load Shedding & Power Management System
 
-Express, Prisma, PostgreSQL, Google sign-in, and Stripe Checkout in Test Mode.
+GRIDLINE is a power management backend designed to manage electricity distribution, load shedding schedules, outage reports, and electricity billing. The system supports three user roles: admins, technicians, and customers. Admins manage power distribution infrastructure, schedules, technician assignments, and electricity bills. Customers can view schedules, report outages, and pay electricity bills online. Technicians can manage assigned outage reports and update repair progress. The system integrates Stripe for online payments.
 
-## Configuration
+## Features
 
-Copy the names in `.env.example` into `.env`. Supply the existing database, JWT, admin, `APP_URL`, and Google settings as needed. Use an `rk_test_...` or `sk_test_...` key from Gridline's existing Stripe Sandbox for `STRIPE_SECRET_KEY`. A restricted key needs Checkout Sessions read and write access. Set `STRIPE_SUCCESS_URL` and `STRIPE_CANCEL_URL` to the frontend's `/payment/success` and `/payment/cancel` pages. The backend adds `session_id={CHECKOUT_SESSION_ID}` to the success URL. Checkout uses the amount and currency stored on the bill. `STRIPE_PAYMENT_CURRENCY` sets the default for new bills created with a direct rate. Do not put secrets or demo passwords in Git.
+- **Authentication & Authorization:** JWT-based authentication, Google sign-in, and role-based access for admins, technicians, and customers.
+- **Power Distribution Management:** Manage distribution zones, substations, feeders, and areas.
+- **Load Shedding Management:** Create, update, publish, and manage load shedding schedules with overlapping schedule prevention.
+- **Outage Reporting:** Customers can report power outages, admins can assign technicians, and technicians can update repair progress.
+- **Electricity Billing:** Generate and manage electricity bills based on meter readings, tariff rates, and additional charges.
+- **Tariff Management:** Create and update electricity tariff rates.
+- **Payment Integration:** Stripe Checkout in test mode with webhook verification and payment status tracking.
+- **Search, Filtering & Pagination:** Retrieve records efficiently through supported list endpoints.
+- **User Management:** Manage user roles and profile information.
+- **Audit Logs & Dashboard Statistics:** Track important system activities and view administrative statistics.
+- **Validation & Error Handling:** Zod-based input validation and centralized error handling.
+- **API Security:** Password hashing, rate limiting, Helmet, CORS, and protected API endpoints.
 
-Run `pnpm install`, apply the existing Prisma migrations, then `pnpm dev`. For local webhook forwarding in the Gridline Sandbox, run `stripe listen --events checkout.session.completed,checkout.session.async_payment_succeeded,checkout.session.async_payment_failed,checkout.session.expired --forward-to localhost:5000/api/v1/payments/webhook`. Set local `STRIPE_WEBHOOK_SECRET` to the listener's signing secret and restart the backend. Use a Stripe test card in Checkout. On return, the payment details endpoint can verify a saved pending Checkout Session directly with Stripe. Leaving Checkout can keep the session open until it expires.
+## Technologies Used
 
-In the Gridline Sandbox, configure a snapshot event destination for `POST https://<gridline-backend-host>/api/v1/payments/webhook`. Subscribe to `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, and `checkout.session.expired`. Set the deployed backend's `STRIPE_WEBHOOK_SECRET` to that destination's signing secret. Stripe CLI forwarding and deployed destinations use separate signing secrets. Once a failed delivery is fixed, you can resend it from Stripe Workbench. [Stripe webhook troubleshooting](https://docs.stripe.com/events/manage-webhook-endpoints)
+- Node.js
+- Express.js
+- TypeScript
+- PostgreSQL
+- Prisma ORM
+- JWT
+- bcrypt
+- Zod
+- Google Identity Services
+- Stripe
+- Postman
+- Biome
+- Vercel
 
-For a deployed frontend, set `APP_URL` to its exact origin so CORS permits credentialed requests. Browser requests that use refresh or logout must send credentials and the frontend origin. The refresh token is only in an HTTP-only cookie; production uses `SameSite=None; Secure` for the separate Vercel frontend and backend origins, while local development uses `SameSite=Lax`. Refresh and logout reject requests without the exact trusted `Origin`. Browsers that block third-party cookies may not restore a session across separate sites; use a same-origin frontend proxy/BFF in that case. Never copy refresh tokens into browser storage.
+## Getting Started
 
-## Electricity bills and payment API
+### Prerequisites
 
-See the [billing API reference](docs/billing-api.md) for tariff management, bill issuance, outstanding balances, payment history, Stripe Checkout, and dashboard statistics. The reference includes exact endpoints, roles, request bodies, and response types.
+Make sure you have the following installed:
 
-## Accounts
+- Node.js
+- pnpm
+- PostgreSQL or access to a hosted PostgreSQL database
 
-Public registration always creates CUSTOMER accounts. Admin role changes remain protected. Google sign-in continues to use the existing account linking flow.
+### Installation
 
-`POST /api/v1/auth/google` accepts a Google Identity Services ID token as `{ "idToken": "..." }`. It verifies the signature, issuer, audience, expiry, and verified email using `GOOGLE_CLIENT_ID`. New Google accounts are always CUSTOMER accounts; an existing password account can only be linked while authenticated as that same customer.
+1. Clone the repository:
 
-The regular admin seed uses `ADMIN_NAME`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD`. Demo sign-in is enabled with `DEMO_ACCOUNTS_ENABLED=true`. Both regular and demo accounts use `DATABASE_URL`. Set all three demo email/password pairs to unique values with passwords of at least 12 characters. The seeder creates missing dedicated demo accounts and leaves existing users unchanged. Run `pnpm seed` after enabling demo mode. Demo credentials stay on the server. `POST /api/v1/auth/demo` accepts `{ "role": "ADMIN" | "TECHNICIAN" | "CUSTOMER" }`, has a dedicated rate limit, and records successful demo logins in the audit log. Set `DEMO_ACCOUNTS_ENABLED=false` to disable this endpoint in a real production environment.
+   ```bash
+   git clone https://github.com/sumaiyakhondoker/Load-shedding-and-power-management-backend.git
+   ```
 
-Required authentication settings are `GOOGLE_CLIENT_ID`, `APP_URL`, `JWT_ACCESS_SECRET`, and `JWT_REFRESH_SECRET`. Demo settings are `DEMO_ACCOUNTS_ENABLED`, `DEMO_ADMIN_EMAIL`, `DEMO_ADMIN_PASSWORD`, `DEMO_TECHNICIAN_EMAIL`, `DEMO_TECHNICIAN_PASSWORD`, `DEMO_CUSTOMER_EMAIL`, and `DEMO_CUSTOMER_PASSWORD`. Keep passwords out of frontend environment variables and source control. The frontend buttons require `NEXT_PUBLIC_DEMO_MODE=true` and `NEXT_PUBLIC_DEMO_BACKEND_ENABLED=true` at build time.
+2. Navigate to the project directory:
 
-## Verification
+   ```bash
+   cd Load-shedding-and-power-management-backend
+   ```
 
-Run `pnpm typecheck`, `pnpm lint:check`, and `pnpm build`. Import `postman/payment.postman_collection.json` to exercise payment requests. A real Checkout and signed webhook check additionally require valid Stripe Test Mode credentials, a running database, and Stripe CLI forwarding.
+3. Install dependencies:
 
-## Vercel deployment
+   ```bash
+   pnpm install
+   ```
 
-`api/index.ts` is the Vercel Function entry point and imports the bundled `dist/app.js`; `src/server.ts` remains the local listener. The Vercel build command runs `pnpm build`, which generates the Prisma client before tsup bundles the Express app. The function includes `dist/**` so the built ESM app is present at runtime. No static output directory is required for this serverless API; do not configure an empty `public` directory or create one as a deployment workaround.
+4. Create a `.env` file using the provided example:
 
-Configure every name in `.env.example` in the Vercel project, using production database credentials, strong JWT secrets, the deployed frontend origin for `APP_URL`, and the frontend payment success and cancel URLs. Set `NODE_ENV=production`. Stripe settings remain optional until a payment endpoint is used. Use a pooled PostgreSQL connection string suited to serverless traffic. The Prisma adapter limits each function instance to two connections. Do not run seed or migrations on each function invocation.
+   ```bash
+   cp .env.example .env
+   ```
 
-After confirming the intended database target and migration plan, run the existing migrations once with `pnpm exec prisma migrate deploy --config prisma7.config.ts` in a controlled environment. Run `pnpm seed` once to create the admin account; demo seeding is disabled in production. Then deploy and verify the deployment is READY, responds to `/`, and serves `/api/v1/*` from a Vercel Function. Test the Stripe webhook using the deployed endpoint and its own `whsec_...` signing secret. The published Postman documentation may need its base URL and Stripe webhook endpoint updated to the deployment URL; the API response and payment field names remain unchanged.
+   Configure the database connection, JWT secrets, admin credentials, frontend URL, Google Client ID, and Stripe test credentials in `.env`. Enable demo accounts only in an appropriate assessment environment.
+
+5. Generate the Prisma Client and apply the existing migrations to your configured database:
+
+   ```bash
+   pnpm exec prisma generate --config prisma7.config.ts
+   pnpm exec prisma migrate deploy --config prisma7.config.ts
+   ```
+
+6. Seed the initial admin account:
+
+   ```bash
+   pnpm seed
+   ```
+
+7. Start the development server:
+
+   ```bash
+   pnpm dev
+   ```
+
+   The default local server URL is `http://localhost:5000`.
+
+## API Testing
+
+The REST API uses the `/api/v1` prefix. Import [`Gridline.postman_collection.json`](Gridline.postman_collection.json) from the project root into Postman; it appears as the **Gridline** collection. Set its `baseUrl` variable to your local or deployed backend URL before sending requests. A separate payment testing collection is available in `postman/payment.postman_collection.json`.
+
+For local Stripe webhook testing, configure Stripe test credentials, install and authenticate the Stripe CLI as needed, and run:
+
+```bash
+pnpm dev:stripe
+```
+
+## Live Project
+
+- **Live Backend:** https://load-shedding-backend-assignment-6.vercel.app/
+- **Live Frontend:** https://load-shedding-frontend-assignment-7.vercel.app/
+- **Backend Repository:** https://github.com/sumaiyakhondoker/Load-shedding-and-power-management-backend
+- **Frontend Repository:** https://github.com/sumaiyakhondoker/Load-shedding-and-power-management-frontend
+- **API Documentation:** https://documenter.getpostman.com/view/49558011/2sBYPwWrgJ
+- **Database ER Diagram:** https://drawsql.app/teams/sumaiya-khondoker/diagrams/load-shedding-and-power-management-3
+
+## Author
+
+**Sumaiya Khondoker Nabila**
+
+- GitHub: https://github.com/sumaiyakhondoker

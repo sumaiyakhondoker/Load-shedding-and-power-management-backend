@@ -27,7 +27,13 @@ generated/
 
 .agents/
 .claude/
+.codex/
+.cursor/
 .windsurf/
 skills-lock.json
+.github/copilot-instructions.md
+.github/instructions/
+.github/prompts/
+.github/agents/
 .vercel
 .env*
