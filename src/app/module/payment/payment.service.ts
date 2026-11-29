@@ -336,6 +336,19 @@ const getById = async (id: string, viewer: Viewer) => {
 	});
 };
 
+const getBySessionId = async (sessionId: string, viewer: Viewer) => {
+	const payment = await prisma.payment.findFirst({
+		where: {
+			gateway: "STRIPE",
+			gatewayTransactionId: sessionId,
+			userId: viewer.id,
+		},
+		select: { id: true },
+	});
+	if (!payment) throw new AppError(404, "Payment not found");
+	return getById(payment.id, viewer);
+};
+
 const list = async (query: ListPaymentsQuery, viewer: Viewer) => {
 	const where: Prisma.PaymentWhereInput = {
 		...(viewer.role === "CUSTOMER" ? { userId: viewer.id } : {}),
@@ -366,4 +379,10 @@ const list = async (query: ListPaymentsQuery, viewer: Viewer) => {
 	};
 };
 
-export const PaymentService = { initiate, handleWebhook, getById, list };
+export const PaymentService = {
+	initiate,
+	handleWebhook,
+	getById,
+	getBySessionId,
+	list,
+};

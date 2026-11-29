@@ -4,6 +4,7 @@ import { catchAsync } from "../../utils/catchAsync";
 import { sendResponse } from "../../utils/sendResponse";
 import { PaymentService } from "./payment.service";
 import {
+	checkoutSessionIdSchema,
 	idempotencyKeySchema,
 	listPaymentsSchema,
 	paymentIdSchema,
@@ -49,6 +50,19 @@ const getById = catchAsync(async (req, res) => {
 	});
 });
 
+const getBySessionId = catchAsync(async (req, res) => {
+	if (!req.user) throw new AppError(401, "Authentication required");
+	const sessionId = checkoutSessionIdSchema.parse(req.params.sessionId);
+	const payment = await PaymentService.getBySessionId(sessionId, req.user);
+	res.set("Cache-Control", "no-store");
+	sendResponse({
+		res,
+		statusCode: 200,
+		message: "Payment retrieved successfully!",
+		data: payment,
+	});
+});
+
 const list = catchAsync(async (req, res) => {
 	if (!req.user) throw new AppError(401, "Authentication required");
 	const query = listPaymentsSchema.parse(req.query);
@@ -65,5 +79,6 @@ export const PaymentController: {
 	initiate: RequestHandler;
 	webhook: RequestHandler;
 	getById: RequestHandler;
+	getBySessionId: RequestHandler;
 	list: RequestHandler;
-} = { initiate, webhook, getById, list };
+} = { initiate, webhook, getById, getBySessionId, list };

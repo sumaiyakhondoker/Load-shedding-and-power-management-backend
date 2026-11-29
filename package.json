@@ -5,6 +5,7 @@
   "main": "index.js",
   "scripts": {
     "dev": "tsx watch src/server.ts",
+    "dev:stripe": "node scripts/dev-with-stripe.mjs",
     "build": "prisma generate && tsup",
     "seed": "tsx scripts/seed.ts",
     "start": "node dist/server.js",
