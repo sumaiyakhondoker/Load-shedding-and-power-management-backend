@@ -13,6 +13,11 @@ router.post(
 	PaymentController.initiate,
 );
 router.get("/", auth("CUSTOMER", "ADMIN"), PaymentController.list);
+router.get(
+	"/checkout-session/:sessionId",
+	auth("CUSTOMER"),
+	PaymentController.getBySessionId,
+);
 router.get("/:id", auth("CUSTOMER", "ADMIN"), PaymentController.getById);
 
 const webhookRouter = Router();
